@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roblox Changepass Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090b10;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.08), transparent 35%);
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass {
+      background: rgba(15, 19, 29, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Top Bar -->
+    <header class="glass rounded-2xl px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight text-white">Roblox Changepass Manager</h1>
+          <p class="text-xs text-slate-400">Batch Queue • Auto-Retry • Session Refresh</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700/60">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="statusText">Sẵn sàng</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Stats Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass rounded-2xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Tổng hàng đợi</div>
+        <div id="statTotal" class="mt-1 text-2xl font-bold text-white mono">0</div>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Đã xử lý</div>
+        <div id="statProcessed" class="mt-1 text-2xl font-bold text-indigo-400 mono">0</div>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Thành công</div>
+        <div id="statSuccess" class="mt-1 text-2xl font-bold text-emerald-400 mono">0</div>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Thất bại</div>
+        <div id="statFailed" class="mt-1 text-2xl font-bold text-rose-400 mono">0</div>
+      </div>
+    </section>
+
+    <!-- Progress Bar -->
+    <div class="glass rounded-2xl p-4">
+      <div class="flex justify-between text-xs text-slate-400 mb-2">
+        <span>Tiến độ thực thi</span>
+        <span id="progressPercent" class="mono text-slate-200">0%</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-800/90 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Controls -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- Accounts Input -->
+        <div class="glass rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-medium text-slate-200">Danh sách tài khoản</label>
+            <span id="accCountBadge" class="text-xs mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">0 acc</span>
+          </div>
+          <textarea id="accountsInput" rows="7" placeholder="username:password:.ROBLOSECURITY&#10;Mỗi dòng 1 tài khoản, tự động chạy đến khi hết..."
+            class="w-full rounded-xl bg-slate-950/80 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none p-3 text-xs mono text-slate-200 placeholder-slate-600 resize-y"></textarea>
+        </div>
+
+        <!-- Mode Selection -->
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <label class="text-sm font-medium text-slate-200 block">Chế độ chạy</label>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" id="btnMode1" onclick="selectMode('1')"
+              class="text-left p-3.5 rounded-xl border border-indigo-500 bg-indigo-500/10 transition">
+              <div class="text-xs font-semibold text-indigo-300">Option 1 • Batch Delay</div>
+              <div class="text-[11px] text-slate-400 mt-1">Đổi 5 acc / 1 lần, nghỉ 30s giữa mỗi lượt đến khi hết.</div>
+            </button>
+
+            <button type="button" id="btnMode2" onclick="selectMode('2')"
+              class="text-left p-3.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-slate-700 transition">
+              <div class="text-xs font-semibold text-slate-200">Option 2 • Proxy Fast</div>
+              <div class="text-[11px] text-slate-400 mt-1">Chạy đa luồng qua proxy, không cần đợi delay.</div>
+            </button>
+          </div>
+
+          <!-- Proxy Panel (Hidden in Mode 1) -->
+          <div id="proxyBox" class="hidden space-y-3 pt-2 border-t border-slate-800/80">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-medium text-slate-300">Danh sách Proxy</label>
+              <span id="proxyCountBadge" class="text-xs mono text-slate-400">0 proxy</span>
+            </div>
+            <textarea id="proxiesInput" rows="4" placeholder="login:password@hostname:port"
+              class="w-full rounded-xl bg-slate-950/80 border border-slate-800 focus:border-indigo-500 outline-none p-3 text-xs mono text-slate-200 placeholder-slate-600"></textarea>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Số luồng (để trống = tự động tối ưu)</label>
+              <input id="threadsInput" type="number" min="1" max="100" placeholder="VD: 15"
+                class="w-full rounded-xl bg-slate-950/80 border border-slate-800 focus:border-indigo-500 outline-none px-3 py-2 text-xs mono text-slate-200" />
+            </div>
+          </div>
+
+          <!-- Password Settings -->
+          <div class="pt-2 border-t border-slate-800/80 space-y-3">
+            <label class="text-xs font-medium text-slate-300 block">Cấu hình mật khẩu mới</label>
+            <div class="flex gap-2">
+              <button type="button" id="btnPwRandom" onclick="selectPwMode('random')"
+                class="flex-1 py-2 px-3 rounded-xl text-xs font-medium border border-indigo-500 bg-indigo-500/10 text-indigo-300">
+                Ngẫu nhiên (Prefix)
+              </button>
+              <button type="button" id="btnPwCustom" onclick="selectPwMode('custom')"
+                class="flex-1 py-2 px-3 rounded-xl text-xs font-medium border border-slate-800 bg-slate-900/50 text-slate-400">
+                Mật khẩu cố định
+              </button>
+            </div>
+
+            <div id="prefixWrap">
+              <input id="prefixInput" type="text" value="TD" placeholder="Prefix (mặc định: TD)"
+                class="w-full rounded-xl bg-slate-950/80 border border-slate-800 focus:border-indigo-500 outline-none px-3 py-2 text-xs mono text-slate-200" />
+            </div>
+
+            <div id="customPwWrap" class="hidden">
+              <input id="customPwInput" type="text" placeholder="Nhập mật khẩu mới chung cho tất cả acc"
+                class="w-full rounded-xl bg-slate-950/80 border border-slate-800 focus:border-indigo-500 outline-none px-3 py-2 text-xs mono text-slate-200" />
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="pt-2 flex gap-3">
+            <button type="button" id="btnStart" onclick="startJob()"
+              class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium shadow-lg shadow-indigo-600/20 transition cursor-pointer">
+              Bắt đầu chạy
+            </button>
+            <button type="button" id="btnStop" onclick="stopJob()" disabled
+              class="py-2.5 px-4 rounded-xl bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600/30 disabled:opacity-40 disabled:pointer-events-none text-sm font-medium transition cursor-pointer">
+              Dừng
+            </button>
+          </div>
+          <p id="errorBanner" class="hidden text-xs text-rose-400 bg-rose-950/40 border border-rose-500/30 rounded-xl px-3 py-2"></p>
+        </div>
+      </div>
+
+      <!-- Right Terminal & Outputs -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Live Console -->
+        <div class="glass rounded-2xl p-5 flex flex-col h-[310px]">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-medium text-slate-200">Console Logs</span>
+            <span class="text-[11px] text-slate-500 mono">live stream</span>
+          </div>
+          <div id="logContainer" class="flex-1 overflow-y-auto rounded-xl bg-slate-950/90 border border-slate-800/80 p-3.5 text-xs mono text-slate-300 space-y-1 leading-relaxed">
+            <div class="text-slate-600">Chờ lệnh khởi chạy...</div>
+          </div>
+        </div>
+
+        <!-- Output Results -->
+        <div class="glass rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-medium text-slate-200">Kết quả thành công</span>
+              <span id="outCount" class="text-xs mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">0</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyResults()"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                Copy tất cả
+              </button>
+              <a href="/api/export"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 transition">
+                Tải .TXT
+              </a>
+            </div>
+          </div>
+          <textarea id="successOutput" rows="6" readonly placeholder="username:new_password:new_cookie"
+            class="w-full rounded-xl bg-slate-950/90 border border-slate-800 p-3 text-xs mono text-emerald-300 placeholder-slate-700 outline-none"></textarea>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentMode = '1';
+    let currentPwMode = 'random';
+    let pollTimer = null;
+
+    const accountsInput = document.getElementById('accountsInput');
+    const proxiesInput = document.getElementById('proxiesInput');
+
+    accountsInput.addEventListener('input', () => {
+      const count = accountsInput.value.split('\n').filter(l => l.trim() && !l.trim().startsWith('#') && l.includes(':')).length;
+      document.getElementById('accCountBadge').textContent = `${count} acc`;
+    });
+
+    proxiesInput.addEventListener('input', () => {
+      const count = proxiesInput.value.split('\n').filter(l => l.trim() && !l.trim().startsWith('#')).length;
+      document.getElementById('proxyCountBadge').textContent = `${count} proxy`;
+    });
+
+    function selectMode(mode) {
+      currentMode = mode;
+      const b1 = document.getElementById('btnMode1');
+      const b2 = document.getElementById('btnMode2');
+      const proxyBox = document.getElementById('proxyBox');
+
+      if (mode === '1') {
+        b1.className = 'text-left p-3.5 rounded-xl border border-indigo-500 bg-indigo-500/10 transition';
+        b2.className = 'text-left p-3.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-slate-700 transition';
+        proxyBox.classList.add('hidden');
+      } else {
+        b2.className = 'text-left p-3.5 rounded-xl border border-indigo-500 bg-indigo-500/10 transition';
+        b1.className = 'text-left p-3.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-slate-700 transition';
+        proxyBox.classList.remove('hidden');
+      }
+    }
+
+    function selectPwMode(mode) {
+      currentPwMode = mode;
+      const br = document.getElementById('btnPwRandom');
+      const bc = document.getElementById('btnPwCustom');
+      if (mode === 'random') {
+        br.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-medium border border-indigo-500 bg-indigo-500/10 text-indigo-300';
+        bc.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-medium border border-slate-800 bg-slate-900/50 text-slate-400';
+        document.getElementById('prefixWrap').classList.remove('hidden');
+        document.getElementById('customPwWrap').classList.add('hidden');
+      } else {
+        bc.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-medium border border-indigo-500 bg-indigo-500/10 text-indigo-300';
+        br.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-medium border border-slate-800 bg-slate-900/50 text-slate-400';
+        document.getElementById('customPwWrap').classList.remove('hidden');
+        document.getElementById('prefixWrap').classList.add('hidden');
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorBanner');
+      if (!msg) {
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function startJob() {
+      showError('');
+      const payload = {
+        accounts: accountsInput.value,
+        proxies: proxiesInput.value,
+        mode: currentMode,
+        pw_mode: currentPwMode,
+        prefix: document.getElementById('prefixInput').value,
+        custom_password: document.getElementById('customPwInput').value,
+        threads: document.getElementById('threadsInput').value
+      };
+
+      const res = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showError(data.error || 'Không thể khởi chạy.');
+        return;
+      }
+      pollStatus();
+    }
+
+    async function stopJob() {
+      await fetch('/api/stop', { method: 'POST' });
+    }
+
+    async function pollStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const st = await res.json();
+
+        document.getElementById('statTotal').textContent = st.total;
+        document.getElementById('statProcessed').textContent = st.processed;
+        document.getElementById('statSuccess').textContent = st.success_count;
+        document.getElementById('statFailed').textContent = st.failed_count;
+        document.getElementById('outCount').textContent = st.success_count;
+
+        const pct = st.total > 0 ? Math.round((st.processed / st.total) * 100) : 0;
+        document.getElementById('progressPercent').textContent = `${pct}%`;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+
+        const dot = document.getElementById('statusDot');
+        const txt = document.getElementById('statusText');
+        const btnStart = document.getElementById('btnStart');
+        const btnStop = document.getElementById('btnStop');
+
+        if (st.running) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          txt.textContent = 'Đang chạy...';
+          btnStart.disabled = true;
+          btnStart.classList.add('opacity-50', 'pointer-events-none');
+          btnStop.disabled = false;
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          txt.textContent = st.total > 0 && st.processed >= st.total ? 'Hoàn tất' : 'Sẵn sàng';
+          btnStart.disabled = false;
+          btnStart.classList.remove('opacity-50', 'pointer-events-none');
+          btnStop.disabled = true;
+        }
+
+        const logBox = document.getElementById('logContainer');
+        if (st.logs && st.logs.length > 0) {
+          const atBottom = logBox.scrollHeight - logBox.scrollTop <= logBox.clientHeight + 40;
+          logBox.innerHTML = st.logs.map(line => {
+            let cls = 'text-slate-300';
+            if (line.includes('successfully')) cls = 'text-emerald-400';
+            else if (line.includes('Failed') || line.includes('Error')) cls = 'text-rose-400';
+            return `<div class="${cls}">${escapeHtml(line)}</div>`;
+          }).join('');
+          if (atBottom) logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        document.getElementById('successOutput').value = (st.success || []).join('\n');
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function copyResults() {
+      const box = document.getElementById('successOutput');
+      if (!box.value) return;
+      navigator.clipboard.writeText(box.value);
+    }
+
+    pollStatus();
+    pollTimer = setInterval(pollStatus, 1200);
+  </script>
+</body>
+  </html>
